@@ -733,3 +733,8 @@ osmo_epdg_gsup_client_t *osmo_epdg_gsup_client_create(char *uri)
                         this, NULL, (callback_job_cancel_t)return_false, JOB_PRIO_CRITICAL));
 	return &this->public;
 }
+
+bool send_resync_request(osmo_epdg_gsup_client_t *gsup,
+                         const char *imsi,
+                         const uint8_t *rand, size_t rand_len,   /* 16 */
+                         const uint8_t *auts, size_t auts_len);   /* 14 */

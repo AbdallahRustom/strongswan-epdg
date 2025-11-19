@@ -141,10 +141,32 @@ METHOD(simaka_provider_t, resync, bool,
 	private_osmo_epdg_provider_t *this, identification_t *id,
 	char rand[AKA_RAND_LEN], char auts[AKA_AUTS_LEN])
 {
-	/* TODO: invalid auth data received */
-	/* prepare and fill up the struct */
-	/* send pdu blocking */
-	return FALSE;
+	char imsi[17] = {0};
+
+    /* Extract IMSI from EAP identity */
+    if (epdg_get_imsi(id, imsi, sizeof(imsi) - 1)) {
+        DBG1(DBG_NET, "epdg: resync: Can't find IMSI in EAP identity.");
+        return FALSE;
+    }
+
+    /* Send a resync request carrying IMSI, RAND(16), AUTS(14) to AAA */
+    if (!this->gsup->send_resync_request) {
+        DBG1(DBG_NET, "epdg: resync: GSUP client has no send_resync_request()");
+        return FALSE;
+    }
+
+    if (!this->gsup->send_resync_request(this->gsup,
+                                         imsi,
+                                         (uint8_t*)rand, AKA_RAND_LEN,
+                                         (uint8_t*)auts, AKA_AUTS_LEN)) {
+        DBG1(DBG_NET, "epdg: resync: Failed to send resync for %s", imsi);
+        return FALSE;
+    }
+
+    /* We don’t fetch a vector here. After TRUE, the server will call
+     * get_quintuplet() again, which should then return a vector generated
+     * after HSS resync. */
+	return TRUE;
 }
 
 #ifndef container_of
